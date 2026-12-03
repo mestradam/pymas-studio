@@ -8,6 +8,7 @@
  */
 
 import { useModelStore, type ViewPreset } from "../store/useModelStore";
+import { useScriptStore } from "../store/useScriptStore";
 
 export type ShortcutGroup =
   | "Vista"
@@ -315,6 +316,16 @@ export const SHORTCUTS: Shortcut[] = [
       const state = useModelStore.getState();
       if (!state.model) return null;
       state.setResultsTablesOpen(!state.resultsTablesOpen);
+      return null;
+    },
+  },
+  {
+    codes: ["KeyY"],
+    keyLabel: "Y",
+    group: "Paneles",
+    label: "Editor de scripts (Python)",
+    run: () => {
+      useScriptStore.getState().toggleOpen();
       return null;
     },
   },

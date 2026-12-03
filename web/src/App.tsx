@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useModelStore } from "./store/useModelStore";
 import { fileNameFromUrl, resolveModelParam } from "./lib/assets";
 import SceneCanvas from "./components/viewport/SceneCanvas";
@@ -17,10 +17,15 @@ import ResultsTables from "./components/ui/ResultsTables";
 import ComparePanel, { CompareLegend } from "./components/ui/ComparePanel";
 import ShortcutHelp from "./components/ui/ShortcutHelp";
 import ShortcutToast from "./components/ui/ShortcutToast";
+import { useScriptStore } from "./store/useScriptStore";
 import { useGlobalDrop } from "./components/ui/useGlobalDrop";
 import { useKeyboardShortcuts } from "./lib/useKeyboardShortcuts";
 
+// CodeMirror solo se descarga cuando se abre el editor de scripts.
+const ScriptPanel = lazy(() => import("./components/ui/ScriptPanel"));
+
 export default function App() {
+  const scriptOpen = useScriptStore((state) => state.open);
   const model = useModelStore((state) => state.model);
   const loadingModel = useModelStore((state) => state.loadingModel);
   const loadingSamples = useModelStore((state) => state.loadingSamples);
@@ -96,6 +101,12 @@ export default function App() {
       />
 
       <div className="relative flex min-h-0 flex-1 overflow-hidden">
+        {scriptOpen && (
+          <Suspense fallback={null}>
+            <ScriptPanel />
+          </Suspense>
+        )}
+
         <main className="relative min-w-0 flex-1">
           <SceneCanvas />
 

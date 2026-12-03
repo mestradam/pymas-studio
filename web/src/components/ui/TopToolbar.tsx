@@ -1,6 +1,7 @@
 import {
   Box,
   ChevronDown,
+  Code2,
   GitCompareArrows,
   Keyboard,
   Loader2,
@@ -13,6 +14,7 @@ import {
 import { useModelStore, type ViewPreset } from "../../store/useModelStore";
 import { nextUpAxis, viewPlaneLabel, type UpAxis } from "../../engine/upAxis";
 import { useThemeStore } from "../../store/useThemeStore";
+import { useScriptStore } from "../../store/useScriptStore";
 import { cn } from "../../lib/utils";
 import OpenFileButton from "./OpenFileButton";
 import ExportMenu from "./ExportMenu";
@@ -59,6 +61,8 @@ export default function TopToolbar({
   const comparePanelOpen = useModelStore((state) => state.comparePanelOpen);
   const setComparePanelOpen = useModelStore((state) => state.setComparePanelOpen);
   const setCompareEnabled = useModelStore((state) => state.setCompareEnabled);
+  const scriptOpen = useScriptStore((state) => state.open);
+  const toggleScript = useScriptStore((state) => state.toggleOpen);
   const theme = useThemeStore((state) => state.theme);
   const setTheme = useThemeStore((state) => state.setTheme);
 
@@ -95,7 +99,7 @@ export default function TopToolbar({
             {sourceFile
               ? "Archivo local / URL"
               : model
-                ? "Modelo cargado desde URL"
+                ? (sourceLabel ?? "Modelo cargado desde URL")
                 : "Seleccionar ejemplo…"}
           </option>
           {samples.map((sample) => (
@@ -122,6 +126,16 @@ export default function TopToolbar({
       </div>
 
       <div className="ml-auto flex items-center gap-1.5">
+        <button
+          type="button"
+          className={cn("btn h-8", scriptOpen && "btn-active")}
+          onClick={toggleScript}
+          title="Editor de scripts de pymas (Python en el navegador) · tecla Y"
+        >
+          <Code2 size={14} />
+          <span className="hidden sm:inline">Script</span>
+        </button>
+
         <OpenFileButton className="h-8" />
 
         <div className="hidden h-8 items-center rounded-lg border border-white/10 bg-slate-950/60 p-0.5 sm:flex">

@@ -19,7 +19,7 @@ export default function DropZoneOverlay({
         <div className="mt-4 text-lg font-semibold text-white">
           {twoModels
             ? "Suelta los dos modelos para comparar A/B"
-            : "Suelta el archivo JSON de pymas"}
+            : "Suelta el JSON de pymas o un script .py"}
         </div>
         <div className="mt-1 text-xs text-slate-400">
           {twoModels

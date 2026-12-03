@@ -1,6 +1,7 @@
 node_modules/
 web/dist/
 web/public/samples/
+web/public/scripts/
 *.tsbuildinfo
 .DS_Store
 

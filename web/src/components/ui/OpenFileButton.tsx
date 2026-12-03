@@ -1,7 +1,8 @@
 import { useRef, type ReactNode } from "react";
 import { Upload } from "lucide-react";
-import { cn, isJsonFile } from "../../lib/utils";
+import { cn, isJsonFile, isPythonFile } from "../../lib/utils";
 import { useModelStore } from "../../store/useModelStore";
+import { useScriptStore } from "../../store/useScriptStore";
 
 interface OpenFileButtonProps {
   className?: string;
@@ -21,24 +22,25 @@ export default function OpenFileButton({
         type="button"
         className={cn("btn", className)}
         onClick={() => inputRef.current?.click()}
-        title="Abrir un archivo JSON de pymas"
-        aria-label="Abrir un archivo JSON de pymas"
+        title="Abrir un JSON exportado por pymas o un script .py"
+        aria-label="Abrir un JSON exportado por pymas o un script .py"
       >
         {children ?? (
           <>
             <Upload size={13} />
-            <span className="hidden sm:inline">Abrir JSON</span>
+            <span className="hidden sm:inline">Abrir</span>
           </>
         )}
       </button>
       <input
         ref={inputRef}
         type="file"
-        accept=".json,application/json"
+        accept=".json,application/json,.py"
         className="hidden"
         onChange={(event) => {
           const file = event.target.files?.[0];
-          if (file && isJsonFile(file)) void loadFromFile(file);
+          if (file && isPythonFile(file)) void useScriptStore.getState().loadFile(file);
+          else if (file && isJsonFile(file)) void loadFromFile(file);
           event.target.value = "";
         }}
       />
