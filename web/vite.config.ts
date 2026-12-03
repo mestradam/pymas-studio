@@ -7,6 +7,11 @@ import react from "@vitejs/plugin-react";
 export default defineConfig({
   base: "./",
   plugins: [react()],
+  // El worker de Pyodide importa pyodide.mjs desde el CDN con import(), que
+  // solo funciona en un worker de módulo.
+  worker: {
+    format: "es",
+  },
   server: {
     host: "127.0.0.1",
     port: 5173,

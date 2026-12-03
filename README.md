@@ -28,6 +28,33 @@ http://127.0.0.1:5173/?model=simple_beam.json&up=y
 Además, puedes arrastrar y soltar cualquier `.json` exportado por `pymas` sobre
 la ventana, o usar el botón **Abrir JSON**.
 
+## Ejecutar scripts de pymas
+
+El botón **Script** (tecla `Y`) abre un editor de Python a la izquierda del
+visor. Escribe un modelo de pymas, pulsa **Ejecutar** (`Ctrl+Enter`) y el
+resultado se carga en el visor como si hubieras abierto su JSON. También puedes
+abrir o arrastrar un archivo `.py`, o empezar desde una plantilla.
+
+- Python corre en el navegador con [Pyodide](https://pyodide.org), dentro de un
+  Web Worker: la interfaz no se congela y **Detener** corta cualquier script.
+  El script no sale de tu equipo.
+- La primera vez se descargan Pyodide, NumPy y SciPy desde jsDelivr (unos
+  segundos y decenas de MB; luego quedan en la caché del navegador). Es lo
+  único que necesita red: el visor de JSON sigue funcionando sin conexión.
+- El visor muestra la variable `model`, o el único `Structure` que cree el
+  script. Si el script no llama a `run_analysis()`, el visor lo hace.
+- La salida de `print()` y los errores, con la línea resaltada en el editor,
+  aparecen en la consola del panel. El script se guarda en el navegador.
+- pymas se instala desde `web/public/wheels/` (versionado en git). Para
+  actualizarlo desde un checkout de pymas junto a este repositorio:
+
+  ```bash
+  PYTHON=/ruta/a/python-con-pip npm --prefix web run pymas:sync
+  ```
+
+  Eso reconstruye la rueda y copia las plantillas (`docs/llms_examples/` de
+  pymas) en `fixtures/scripts/`. `PYMAS_DIR` cambia la ruta del checkout.
+
 ## Comandos
 
 | Comando | Descripción |
@@ -38,7 +65,8 @@ la ventana, o usar el botón **Abrir JSON**.
 | `npm run build:python` | Copia `web/dist/` dentro de `python/pymas_studio/static/`. |
 | `npm run package:python` | Compila y copia los estáticos en un solo paso. |
 | `npm run preview` | Sirve localmente el build de producción. |
-| `npm run samples:sync` | Copia `fixtures/` a `web/public/samples/` y genera `manifest.json`. |
+| `npm run samples:sync` | Copia `fixtures/` a `web/public/samples/` y `fixtures/scripts/` a `web/public/scripts/`, con sus manifiestos. |
+| `npm run pymas:sync` | Reconstruye la rueda de pymas en `web/public/wheels/` y las plantillas de `fixtures/scripts/` desde `../pymas`. |
 
 ## Despliegue web (GitHub Pages)
 
@@ -244,14 +272,19 @@ git push origin --delete hotfix/0.2.1    # si se publicó la rama
 pymas-studio/
 ├── LICENSE                    # Licencia MIT
 ├── fixtures/                  # Exportaciones reales de pymas y volcados de proyecto
+│   └── scripts/               # Plantillas .py del editor (copiadas de pymas)
 ├── Makefile                   # Atajos: build, tests, estáticos y paquete Python
 ├── web/                       # React + TypeScript + Vite + Three.js
 │   ├── public/samples/        # Generado en cada build (no versionado)
+│   ├── public/scripts/        # Generado en cada build (no versionado)
+│   ├── public/wheels/         # Rueda de pymas para Pyodide (versionada)
 │   ├── scripts/sync-samples.mjs
+│   ├── scripts/sync-pymas.mjs
 │   ├── scripts/sync-python-static.mjs
 │   └── src/
 │       ├── types/pymas.ts     # Contrato crudo + modelo normalizado
 │       ├── engine/            # parser, geometría, superposición, diagramas, equilibrio
+│       ├── python/            # Worker de Pyodide, cliente y studio_runner.py
 │       ├── store/             # Zustand
 │       └── components/        # viewport 3D + UI
 ├── python/                    # Paquete `pymas_studio` y puente HTTP local
@@ -259,7 +292,7 @@ pymas-studio/
 │   ├── pymas_studio/
 │   │   ├── server.py          # show() + ThreadingHTTPServer estándar
 │   │   └── static/            # Copia de web/dist al empaquetar (no versionada)
-│   └── tests/test_server.py
+│   └── tests/                 # test_server.py, test_studio_runner.py (requiere pymas)
 └── .github/workflows/         # Despliegue a GitHub Pages (`deploy.yml`)
 ```
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useModelStore } from "../../store/useModelStore";
-import { isJsonFile } from "../../lib/utils";
+import { isJsonFile, isPythonFile } from "../../lib/utils";
+import { useScriptStore } from "../../store/useScriptStore";
 
 function hasFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer?.types ?? []).includes("Files");
@@ -16,6 +17,7 @@ export interface GlobalDropState {
  * Drag & drop global:
  *  - 1 JSON: reemplaza el modelo base A.
  *  - 2 JSON: el primero se carga como A y el segundo como B (comparador).
+ *  - un `.py`: se abre en el editor de scripts.
  *
  * Los archivos se validan y renderizan localmente; nada sale del navegador.
  */
@@ -55,6 +57,11 @@ export function useGlobalDrop(): GlobalDropState {
       depth.current = 0;
       setDragging(false);
       const files = Array.from(event.dataTransfer?.files ?? []);
+      const script = files.find(isPythonFile);
+      if (script) {
+        void useScriptStore.getState().loadFile(script);
+        return;
+      }
       const jsonFiles = files.filter(isJsonFile);
       const usable = jsonFiles.length > 0 ? jsonFiles : files.slice(0, 1);
       if (usable.length === 0) return;

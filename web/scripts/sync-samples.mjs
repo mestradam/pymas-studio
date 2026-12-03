@@ -17,6 +17,16 @@ const webDir = path.resolve(__dirname, "..");
 const repoDir = path.resolve(webDir, "..");
 const fixturesDir = path.join(repoDir, "fixtures");
 const samplesDir = path.join(webDir, "public", "samples");
+const scriptFixturesDir = path.join(fixturesDir, "scripts");
+const scriptsDir = path.join(webDir, "public", "scripts");
+
+/** Nombres de las plantillas del editor de scripts (`fixtures/scripts/`). */
+const SCRIPT_LABELS = {
+  "simple_beam.py": "Viga simplemente apoyada",
+  "portal_frame.py": "Pórtico plano (dos patrones)",
+  "space_truss.py": "Cercha espacial piramidal",
+};
+const SCRIPT_ORDER = Object.keys(SCRIPT_LABELS);
 
 const PREFERRED_ORDER = [
   "simple_beam.json",
@@ -122,7 +132,39 @@ async function main() {
   );
 }
 
-main().catch((error) => {
-  console.error("[samples] Error:", error instanceof Error ? error.message : error);
-  process.exitCode = 1;
-});
+/**
+ * Copia las plantillas `.py` del editor a `public/scripts/` y escribe su
+ * manifiesto. Sin plantillas el editor sigue funcionando con un script vacío.
+ */
+async function syncScripts() {
+  await rm(scriptsDir, { recursive: true, force: true });
+  await mkdir(scriptsDir, { recursive: true });
+  const files = existsSync(scriptFixturesDir)
+    ? (await readdir(scriptFixturesDir)).filter((f) => f.endsWith(".py"))
+    : [];
+  const rank = (f) => {
+    const i = SCRIPT_ORDER.indexOf(f);
+    return i === -1 ? SCRIPT_ORDER.length : i;
+  };
+  files.sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  for (const file of files) {
+    await copyFile(path.join(scriptFixturesDir, file), path.join(scriptsDir, file));
+  }
+  const scripts = files.map((file) => ({
+    file,
+    label: SCRIPT_LABELS[file] ?? file.replace(/\.py$/, "").replace(/[_-]+/g, " "),
+  }));
+  await writeFile(
+    path.join(scriptsDir, "manifest.json"),
+    JSON.stringify({ scripts }, null, 2) + "\n",
+    "utf8",
+  );
+  console.log(`[samples] ${scripts.length} plantillas de script en public/scripts`);
+}
+
+main()
+  .then(() => (process.exitCode ? undefined : syncScripts()))
+  .catch((error) => {
+    console.error("[samples] Error:", error instanceof Error ? error.message : error);
+    process.exitCode = 1;
+  });
