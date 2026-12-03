@@ -26,7 +26,7 @@ http://127.0.0.1:5173/?model=simple_beam.json&up=y
 ```
 
 Además, puedes arrastrar y soltar cualquier `.json` exportado por `pymas` sobre
-la ventana, o usar el botón **Abrir JSON**.
+la ventana, o usar el botón **Abrir**, que también abre scripts `.py`.
 
 ## Ejecutar scripts de pymas
 
