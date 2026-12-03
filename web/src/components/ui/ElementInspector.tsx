@@ -108,8 +108,14 @@ function FrameChart({
 
   const xAt = (value: number) =>
     padding + Math.min(1, Math.max(0, value)) * usable;
+  // Los momentos flectores se grafican del lado de las tracciones: con la
+  // convención de pymas un My/Mz positivo tracciona la cara negativa del eje
+  // local, así que su ordenada positiva va hacia abajo (igual que en 3D).
+  const plotSign =
+    series.key === "my" || series.key === "mz" ? -1 : 1;
   const yAt = (value: number) =>
-    zeroY - (Number.isFinite(value) ? value / maxAbs : 0) * halfHeight;
+    zeroY -
+    plotSign * (Number.isFinite(value) ? value / maxAbs : 0) * halfHeight;
 
   const linePoints = series.stations
     .map(
