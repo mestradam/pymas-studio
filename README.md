@@ -28,6 +28,38 @@ http://127.0.0.1:5173/?model=simple_beam.json&up=y
 Además, puedes arrastrar y soltar cualquier `.json` exportado por `pymas` sobre
 la ventana, o usar el botón **Abrir JSON**.
 
+### Enlaces que reproducen una vista
+
+La URL refleja la vista: cada cambio en la interfaz reescribe la barra de
+direcciones (sin crear entradas en el historial), así que basta con copiarla
+para compartir exactamente lo que se ve. Solo se escriben los valores que
+difieren de los predeterminados; `up` y `theme` se escriben siempre.
+
+| Parámetro | Valores | Controla |
+| --- | --- | --- |
+| `model` | `eiffel_tower.json`, `samples/…`, `https://…` | modelo a cargar |
+| `up` | `x` · `y` · `z` | eje vertical |
+| `theme` | `light` · `dark` | tema (no sobrescribe la preferencia guardada) |
+| `pattern` | id o nombre del patrón | caso de resultados: patrón |
+| `combo` | id o nombre de la combinación | caso de resultados: combinación |
+| `env` / `envset` | `max` · `min` / ids separados por coma | envolvente y sus combinaciones |
+| `proj` | `ortho` · `persp` | cámara ortográfica o en perspectiva |
+| `view` | `iso` · `plan` · `front` · `side` | vista de cámara |
+| `def` · `ghost` · `anim` | `0` · `1` | deformada, estructura fantasma, animación |
+| `amp` | número (0.05–10) | multiplicador de la amplificación |
+| `heat` | `none` · `magnitude` · `ux` · `uy` · `uz` · `drift` | mapa de calor de la deformada |
+| `render` | `wire` · `extruded` | línea o secciones extruidas |
+| `diagrams` · `diag` · `dscale` · `dlabels` | `0`/`1` · `fx,…,mz` · número · `0`/`1` | diagramas de esfuerzos |
+| `labels` · `nodes` · `supports` · `releases` · `loads` · `reactions` · `grid` | `0` · `1` | capas visibles |
+| `color` · `opacity` · `sscale` · `lscale` · `arrows` | modo · número · número · número · `tip`/`origin` | apariencia |
+
+La posición exacta de la cámara al orbitar no se guarda; `view` y `proj` fijan
+el encuadre inicial.
+
+```
+http://127.0.0.1:5173/?model=eiffel_tower.json&up=z&pattern=wind&proj=ortho&labels=1&heat=none
+```
+
 ## Comandos
 
 | Comando | Descripción |

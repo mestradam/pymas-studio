@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useModelStore } from "./store/useModelStore";
 import { fileNameFromUrl, resolveModelParam } from "./lib/assets";
+import { applyUrlViewParams, startUrlSync } from "./store/urlSync";
 import SceneCanvas from "./components/viewport/SceneCanvas";
 import TopToolbar from "./components/ui/TopToolbar";
 import ControlSidebar from "./components/ui/ControlSidebar";
@@ -35,14 +36,16 @@ export default function App() {
   useEffect(() => {
     if (booted.current) return;
     booted.current = true;
+    let stopUrlSync: (() => void) | null = null;
 
     void (async () => {
       await loadSamples();
       const state = useModelStore.getState();
-      const param = new URLSearchParams(window.location.search).get("model")?.trim();
+      const param =
+        new URLSearchParams(window.location.search).get("model")?.trim() || null;
+      const url = param ? resolveModelParam(param) : null;
 
-      if (param) {
-        const url = resolveModelParam(param);
+      if (param && url) {
         const fileName = fileNameFromUrl(url);
         const sample = state.samples.find((entry) => entry.file === fileName);
         if (sample) {
@@ -50,14 +53,19 @@ export default function App() {
         } else {
           await loadFromUrl(url, fileName, null);
         }
-        return;
+      } else {
+        const preferred =
+          state.samples.find((entry) => entry.file === "space_frame.json") ??
+          state.samples[0];
+        if (preferred) await state.loadSample(preferred);
       }
 
-      const preferred =
-        state.samples.find((entry) => entry.file === "space_frame.json") ??
-        state.samples[0];
-      if (preferred) await state.loadSample(preferred);
+      // La vista se aplica sobre el modelo cargado y desde ahí la URL la refleja.
+      applyUrlViewParams();
+      stopUrlSync = startUrlSync(param, url);
     })();
+
+    return () => stopUrlSync?.();
   }, [loadSamples, loadFromUrl]);
 
   useEffect(() => {
