@@ -25,6 +25,7 @@ const SCRIPT_LABELS = {
   "simple_beam.py": "Viga simplemente apoyada",
   "portal_frame.py": "Pórtico plano (dos patrones)",
   "space_truss.py": "Cercha espacial piramidal",
+  "eiffel_tower.py": "Torre Eiffel (cercha espacial, 252 barras)",
 };
 const SCRIPT_ORDER = Object.keys(SCRIPT_LABELS);
 

@@ -5,7 +5,9 @@
  *  - la rueda de pymas (`pip wheel --no-deps`) en `web/public/wheels/`, junto
  *    con `manifest.json`, que el worker de Pyodide instala con micropip;
  *  - los scripts de ejemplo de `docs/llms_examples/` en `fixtures/scripts/`,
- *    que `sync-samples.mjs` publica como plantillas del editor.
+ *    que `sync-samples.mjs` publica como plantillas del editor. Se
+ *    sobrescriben los de igual nombre y se conservan las plantillas propias
+ *    de studio (p. ej. `eiffel_tower.py`).
  *
  * Ambos se versionan en git para que el build no dependa del repo hermano.
  * El checkout se busca en `PYMAS_DIR` o, por defecto, junto a este repositorio
@@ -60,7 +62,6 @@ async function copyExamples() {
     return;
   }
   const files = (await readdir(source)).filter((f) => f.endsWith(".py"));
-  await rm(scriptsDir, { recursive: true, force: true });
   await mkdir(scriptsDir, { recursive: true });
   for (const file of files) {
     await copyFile(path.join(source, file), path.join(scriptsDir, file));

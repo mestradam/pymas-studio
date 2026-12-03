@@ -53,7 +53,8 @@ abrir o arrastrar un archivo `.py`, o empezar desde una plantilla.
   ```
 
   Eso reconstruye la rueda y copia las plantillas (`docs/llms_examples/` de
-  pymas) en `fixtures/scripts/`. `PYMAS_DIR` cambia la ruta del checkout.
+  pymas) en `fixtures/scripts/`, sin tocar las plantillas propias de studio
+  como `eiffel_tower.py`. `PYMAS_DIR` cambia la ruta del checkout.
 
 ## Comandos
 
