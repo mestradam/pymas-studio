@@ -198,10 +198,13 @@ function CameraRig({
   const size = useThree((state) => state.size);
   const sizeRef = useRef(size);
   sizeRef.current = size;
+  // El lienzo ortográfico recién montado mide 0 px: se espera a tener tamaño
+  // para no calcular un zoom nulo (vista en blanco al abrir con `proj=ortho`).
+  const hasSize = size.width > 0 && size.height > 0;
   const lastFitToken = useRef(fitToken);
 
   useEffect(() => {
-    if (!controls) return;
+    if (!controls || !hasSize) return;
     // El botón "Encuadrar todo" conserva la orientación actual (aunque el
     // usuario haya orbitado); una vista predefinida o un modelo nuevo usan la
     // dirección del preset.
@@ -286,7 +289,7 @@ function CameraRig({
       sync.target.copy(controls.target);
       for (const listener of sync.listeners) listener();
     }
-  }, [camera, controls, scene, bounds, view, fitToken, viewToken, sync, paneId]);
+  }, [camera, controls, scene, bounds, view, fitToken, viewToken, sync, paneId, hasSize]);
 
   return null;
 }

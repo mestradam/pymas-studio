@@ -30,6 +30,7 @@ import {
   type FrameKind,
   type VisibilityFilter,
 } from "../engine/visibility";
+import type { ViewDefaults } from "../lib/viewParams";
 
 export type RenderMode = "wire" | "extruded";
 /** Representación de la deformada: polilínea o secciones `dy × dz` extruidas. */
@@ -72,7 +73,7 @@ const FALLBACK_SAMPLES: SampleEntry[] = [
   sizeBytes: 0,
 }));
 
-function defaultColorMode(model: PymasModel): ColorMode {
+export function defaultColorMode(model: PymasModel): ColorMode {
   if (Object.keys(model.materials).length > 1) return "material";
   if (Object.keys(model.sections).length > 1) return "section";
   return "uniform";
@@ -110,7 +111,7 @@ function withVisibility(
   return patch;
 }
 
-function defaultView(model: PymasModel, upAxis: UpAxis): ViewPreset {
+export function defaultView(model: PymasModel, upAxis: UpAxis): ViewPreset {
   return /beam|bar/i.test(model.meta.type) ? presetForPlane("X", "Y", upAxis) : "iso";
 }
 
@@ -133,6 +134,18 @@ function initialUpAxis(): UpAxis {
     // localStorage puede estar bloqueado (modo privado, políticas, etc.).
   }
   return DEFAULT_UP_AXIS;
+}
+
+/** Proyección inicial: `?proj=ortho|persp` en la URL, o perspectiva. */
+function initialProjection(): ProjectionMode {
+  if (typeof window === "undefined") return "perspective";
+  try {
+    const value = new URLSearchParams(window.location.search).get("proj")?.trim().toLowerCase();
+    if (value === "ortho" || value === "orthographic") return "orthographic";
+  } catch {
+    // URL inválida: se ignora el parámetro.
+  }
+  return "perspective";
 }
 
 function persistUpAxis(upAxis: UpAxis): void {
@@ -283,6 +296,8 @@ export interface ModelState {
   model: PymasModel | null;
   sourceLabel: string | null;
   sourceFile: string | null;
+  /** URL remota de la que se cargó el modelo (no aplica a ejemplos ni archivos). */
+  sourceUrl: string | null;
   loadingModel: boolean;
   error: string | null;
 
@@ -440,6 +455,7 @@ const INITIAL_STATE: ModelState = {
   model: null,
   sourceLabel: null,
   sourceFile: null,
+  sourceUrl: null,
   loadingModel: false,
   error: null,
 
@@ -490,7 +506,7 @@ const INITIAL_STATE: ModelState = {
 
   view: "iso",
   upAxis: initialUpAxis(),
-  projection: "perspective",
+  projection: initialProjection(),
   fitToken: 0,
   viewToken: 0,
 
@@ -509,11 +525,42 @@ const INITIAL_STATE: ModelState = {
   comparePanelOpen: false,
 };
 
+/** Predeterminados de la vista que no dependen del modelo (para la URL compartible). */
+export const INITIAL_VIEW_DEFAULTS: ViewDefaults = {
+  booleans: {
+    showDeformed: INITIAL_STATE.showDeformed,
+    showGhost: INITIAL_STATE.showGhost,
+    animateDeformation: INITIAL_STATE.animateDeformation,
+    showForceDiagrams: INITIAL_STATE.showForceDiagrams,
+    showDiagramLabels: INITIAL_STATE.showDiagramLabels,
+    showReactions: INITIAL_STATE.showReactions,
+    showLabels: INITIAL_STATE.showLabels,
+    showNodes: INITIAL_STATE.showNodes,
+    showSupports: INITIAL_STATE.showSupports,
+    showReleases: INITIAL_STATE.showReleases,
+    showLoads: INITIAL_STATE.showLoads,
+    showGrid: INITIAL_STATE.showGrid,
+  },
+  numbers: {
+    deformationScale: INITIAL_STATE.deformationScale,
+    diagramScale: INITIAL_STATE.diagramScale,
+    opacity: INITIAL_STATE.opacity,
+    sectionScale: INITIAL_STATE.sectionScale,
+    loadScale: INITIAL_STATE.loadScale,
+  },
+  heatmapMode: INITIAL_STATE.heatmapMode,
+  renderMode: INITIAL_STATE.renderMode,
+  loadArrowMode: INITIAL_STATE.loadArrowMode,
+  projection: "perspective",
+  diagramComponents: INITIAL_STATE.diagramComponents,
+};
+
 export const useModelStore = create<ModelStore>((set, get) => {
   const applyParsedModel = (
     model: PymasModel,
     label: string,
     sourceFile: string | null,
+    sourceUrl: string | null = null,
   ): void => {
     set((state) => {
       const activePatternId =
@@ -531,6 +578,7 @@ export const useModelStore = create<ModelStore>((set, get) => {
         model,
         sourceLabel: label,
         sourceFile,
+        sourceUrl,
         activePatternId,
         resultMode: "pattern" as ResultMode,
         activeCombinationId,
@@ -683,7 +731,7 @@ export const useModelStore = create<ModelStore>((set, get) => {
         assertJsonResponse(response.headers.get("content-type"), url);
         const text = await response.text();
         const parsed = parsePymasJson(text, label ?? url);
-        applyParsedModel(parsed, label ?? url, sourceFile);
+        applyParsedModel(parsed, label ?? url, sourceFile, url);
       } catch (error) {
         set({
           loadingModel: false,
