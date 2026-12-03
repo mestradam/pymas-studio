@@ -121,8 +121,13 @@ describe("diagramas · geometría contra fixtures", () => {
           );
           expect(maxVecDeviation(diagram.points, expectedPoints)).toBeLessThan(1e-12);
 
+          const expectedSign =
+            component === "my" || component === "mz" ? -1 : 1;
+          expect(diagram.plotSign).toBe(expectedSign);
           const expectedOffsets = diagram.values.map((value) =>
-            diagram.axisVector.map((axisValue) => axisValue * value * 2.5),
+            diagram.axisVector.map(
+              (axisValue) => axisValue * expectedSign * value * 2.5,
+            ),
           ) as Vec3[];
           expect(maxVecDeviation(diagram.offsets, expectedOffsets)).toBeLessThan(1e-9);
 
@@ -274,6 +279,54 @@ describe("diagramas · anclajes de extremo", () => {
     expect(continuousMz.min.value).toBeCloseTo(-128.5714285714286, 9);
     expect(continuousMz.max.value).toBeCloseTo(92.59714285714284, 9);
     expect(continuousMz.max.station).toBeCloseTo(0.39, 12);
+  });
+});
+
+describe("diagramas · momentos del lado de las tracciones", () => {
+  const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+  it("viga simple: el momento positivo cuelga del lado −y local (fibra inferior)", () => {
+    const model = loadFixture("simple_beam.json").model;
+    const result = firstResult(model);
+    const frameId = model.frameOrder[0] ?? "";
+    const frame = model.frames[frameId];
+    if (!frame) throw new Error("sin barra");
+    const mz = buildFrameDiagram(model, result, frameId, "mz", 1);
+    const offset = mz.offsets[mz.max.index] ?? [0, 0, 0];
+    expect(mz.max.value).toBeGreaterThan(0);
+    expect(dot(offset, frame.localAxes.y)).toBeLessThan(0);
+    // La muestra del cursor sigue el mismo sentido que la serie.
+    const sample = sampleDiagram(mz, mz.max.station);
+    expect(vecDeviation(sample.offset, offset)).toBeLessThan(1e-12);
+  });
+
+  it("viga empotrada: el momento negativo en apoyos queda del lado +y (fibra superior)", () => {
+    const model = loadFixture("fixed_beam.json").model;
+    const result = firstResult(model);
+    const frameId = model.frameOrder[0] ?? "";
+    const frame = model.frames[frameId];
+    if (!frame) throw new Error("sin barra");
+    const mz = buildFrameDiagram(model, result, frameId, "mz", 1);
+    const offset = mz.offsets[mz.min.index] ?? [0, 0, 0];
+    expect(mz.min.value).toBeLessThan(0);
+    expect(dot(offset, frame.localAxes.y)).toBeGreaterThan(0);
+  });
+
+  it("my se dibuja sobre −z local; axiales, cortantes y torsión conservan el sentido", () => {
+    const model = loadFixture("space_frame.json").model;
+    const result = firstResult(model);
+    const frameId = model.frameOrder[0] ?? "";
+    const frame = model.frames[frameId];
+    if (!frame) throw new Error("sin barra");
+    const my = buildFrameDiagram(model, result, frameId, "my", 1);
+    expect(my.plotSign).toBe(-1);
+    my.values.forEach((value, index) => {
+      const offset = my.offsets[index] ?? [0, 0, 0];
+      expect(dot(offset, frame.localAxes.z)).toBeCloseTo(-value, 9);
+    });
+    for (const component of ["fx", "fy", "fz", "mx"] as const) {
+      expect(buildFrameDiagram(model, result, frameId, component, 1).plotSign).toBe(1);
+    }
   });
 });
 
@@ -491,7 +544,7 @@ describe("diagramas · escala automática y cursor", () => {
     const sample = sampleDiagram(mz, 0.25);
     expect(sample.value).toBeCloseTo(112.5, 9);
     const expectedOffset = mz.axisVector.map(
-      (axisValue) => axisValue * sample.value * factor,
+      (axisValue) => -axisValue * sample.value * factor,
     ) as Vec3;
     expect(vecDeviation(sample.offset, expectedOffset)).toBeLessThan(1e-12);
 

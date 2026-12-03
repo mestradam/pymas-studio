@@ -29,9 +29,14 @@ import {
  *   fy (Vy) -> eje y (cortante en el plano x-y)
  *   fz (Vz) -> eje z (cortante en el plano x-z)
  *   mx (T)  -> igual que N
- *   my (My) -> eje z (flexión en el plano x-z)
- *   mz (Mz) -> eje y (flexión en el plano x-y)
+ *   my (My) -> eje −z (flexión en el plano x-z, lado de las tracciones)
+ *   mz (Mz) -> eje −y (flexión en el plano x-y, lado de las tracciones)
  *   ux/rx -> eje x, uy/ry -> eje y, uz/rz -> eje z
+ *
+ * Los momentos flectores se dibujan del lado traccionado de la barra.  En la
+ * convención de pymas un `mz` positivo curva la barra hacia +y (d²uy/dx² > 0),
+ * así que tracciona la cara −y; análogamente un `my` positivo tracciona la
+ * cara −z.  Por eso su ordenada usa el signo de `FORCE_PLOT_SIGN`.
  *
  * Cada diagrama conserva las estaciones reales exportadas (normalizadas 0..1),
  * el punto indeformado sobre la barra y el punto desplazado por la ordenada del
@@ -84,6 +89,19 @@ export const FORCE_PLOT_AXIS: Record<ForceComponent, LocalAxis> = {
   mz: "y",
 };
 
+/**
+ * Sentido de la ordenada respecto al eje local de dibujo.  Los momentos
+ * flectores usan −1 para quedar del lado de las tracciones.
+ */
+export const FORCE_PLOT_SIGN: Record<ForceComponent, 1 | -1> = {
+  fx: 1,
+  fy: 1,
+  fz: 1,
+  mx: 1,
+  my: -1,
+  mz: -1,
+};
+
 /** Eje local de cada componente de desplazamiento interno. */
 export const DISPLACEMENT_PLOT_AXIS: Record<DisplacementComponent, LocalAxis> = {
   ux: "x",
@@ -129,12 +147,14 @@ export interface DiagramSeries {
   axis: LocalAxis;
   /** Vector unitario del eje local usado para la ordenada. */
   axisVector: Vec3;
+  /** Sentido de la ordenada sobre `axisVector` (−1 en momentos flectores). */
+  plotSign: 1 | -1;
   scale: number;
   stations: number[];
   values: number[];
   /** Puntos indeformados sobre el eje de la barra. */
   points: Vec3[];
-  /** Ordenadas en coordenadas globales: axisVector * value * scale. */
+  /** Ordenadas en coordenadas globales: axisVector * plotSign * value * scale. */
   offsets: Vec3[];
   /** points[i] + offsets[i], listo para la polilínea 3D. */
   displayPoints: Vec3[];
@@ -251,6 +271,14 @@ export function diagramAxis(component: DiagramComponent, kind = diagramKindOf(co
   return DISPLACEMENT_PLOT_AXIS[component as DisplacementComponent] ?? "x";
 }
 
+export function diagramPlotSign(
+  component: DiagramComponent,
+  kind = diagramKindOf(component),
+): 1 | -1 {
+  if (kind === "force") return FORCE_PLOT_SIGN[component as ForceComponent] ?? 1;
+  return 1;
+}
+
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === "number" && Number.isFinite(value);
 }
@@ -364,7 +392,8 @@ export function buildFrameDiagram(
       ? axialPlotAxis(model, frame)
       : diagramAxis(component, kind);
   const axisVector = axisVectorOf(frame, axis);
-  const offsets = values.map((value) => scale(axisVector, value * factor));
+  const plotSign = diagramPlotSign(component, kind);
+  const offsets = values.map((value) => scale(axisVector, plotSign * value * factor));
   const displayPoints = points.map((point, index) => add(point, offsets[index] ?? [0, 0, 0]));
 
   return {
@@ -373,6 +402,7 @@ export function buildFrameDiagram(
     component,
     axis,
     axisVector,
+    plotSign,
     scale: factor,
     stations,
     values,
@@ -454,7 +484,7 @@ function interpolatePoint(points: Vec3[], stations: number[], station: number): 
 export function sampleDiagram(series: DiagramSeries, station: number): DiagramSample {
   const value = interpolateSeries(series.stations, series.values, station);
   const position = interpolatePoint(series.points, series.stations, station);
-  const offset = scale(series.axisVector, value * series.scale);
+  const offset = scale(series.axisVector, series.plotSign * value * series.scale);
   return {
     station,
     value,
